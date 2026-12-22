@@ -1,10 +1,30 @@
+:root {
+  /* The colours of the signs, sky and easiest ramp in the level. */
+  --sign: #1c232b;
+  --plate: #313d49;
+  --plate-hover: #3e4d5c;
+  --text: #fff;
+  --quiet: #b9c6d1;
+  --sky: #9fb8c8;
+  --go: #6fbf73;
+  --go-hover: #8ad28e;
+  --focus: #f0a63c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #9fb8c8;
-  font: 13px/1.4 ui-monospace, Consolas, monospace;
+  background: var(--sky);
 }
 
 #game {
@@ -16,12 +36,17 @@ body {
 #stats {
   position: fixed;
   top: 8px;
-  left: 8px;
+  right: 8px;
   padding: 4px 8px;
-  color: #fff;
+  color: var(--text);
   background: rgb(0 0 0 / 55%);
+  font: 13px/1.4 ui-monospace, Consolas, monospace;
   pointer-events: none;
   white-space: pre;
+}
+
+#stats:empty {
+  display: none;
 }
 
 #error {
@@ -32,11 +57,180 @@ body {
   height: fit-content;
   padding: 20px 24px;
   border-radius: 8px;
-  color: #fff;
-  background: #1c232b;
+  color: var(--text);
+  background: var(--sign);
   font: 16px/1.5 system-ui, sans-serif;
 }
 
-#stats:empty {
+/* A panel whose edge is a ramp. Bahnschrift is the road sign typeface that comes with Windows. */
+#menu {
+  --slope: 24vh;
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: calc(25.5em + var(--slope));
+  max-width: 100vw;
+  padding: 2em calc(1.5em + var(--slope)) 2em 4em;
+  overflow-y: auto;
+  color: var(--text);
+  background: var(--sign);
+  color-scheme: dark;
+  clip-path: polygon(0 0, calc(100% - var(--slope)) 0, 100% 100%, 0 100%);
+  font: clamp(14px, 1.85vh, 26px) / 1.4 Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+}
+
+#menu section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  width: 20em;
+  max-width: 100%;
+  margin: auto 0;
+}
+
+#menu h1,
+#menu h2 {
+  margin: 0 0 0.3em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#menu h1 {
+  font-size: 5.6em;
+  letter-spacing: -0.03em;
+}
+
+#menu h2 {
+  font-size: 3em;
+}
+
+#menu p {
+  margin: 0;
+  color: var(--focus);
+}
+
+/* Only while the game hasn't started. A later error doesn't mean that it didn't load. */
+#load-problem {
   display: none;
+}
+
+.failed #play:disabled + #load-problem {
+  display: block;
+}
+
+#menu button {
+  padding: 0.5em 0.75em;
+  border: 0;
+  border-radius: 0.2em;
+  color: var(--text);
+  background: var(--plate);
+  font: inherit;
+  font-size: 1.5em;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+#menu button:hover {
+  background: var(--plate-hover);
+}
+
+#menu button.primary {
+  color: var(--sign);
+  background: var(--go);
+}
+
+#menu button.primary:hover {
+  background: var(--go-hover);
+}
+
+#menu button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#menu button:focus-visible,
+#menu label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+#menu dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35em 1.5em;
+  margin: 1.75em 0 0;
+}
+
+#menu dt {
+  font-weight: 600;
+}
+
+#menu dd {
+  margin: 0;
+  color: var(--quiet);
+}
+
+#menu fieldset {
+  display: grid;
+  gap: 0.75em;
+  margin: 0 0 1em;
+  padding: 0;
+  border: 0;
+}
+
+#menu legend {
+  margin-bottom: 0.5em;
+  padding: 0;
+  font-size: 1.25em;
+}
+
+#menu label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2em 0.75em;
+  align-items: center;
+  padding: 0.9em 1.1em;
+  border-radius: 0.3em;
+  background: var(--plate);
+  cursor: pointer;
+}
+
+#menu label:hover {
+  background: var(--plate-hover);
+}
+
+#menu label:has(:checked) {
+  box-shadow: inset 0 0 0 0.2em var(--go);
+}
+
+#menu input {
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0;
+  outline: 0;
+  accent-color: var(--go);
+}
+
+#menu strong {
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#menu span {
+  grid-column: 2;
+  color: var(--quiet);
+}
+
+@media (max-width: 700px) {
+  #menu {
+    --slope: 0px;
+    width: 100vw;
+    padding: 2em 1.5em;
+  }
+
+  #menu section {
+    width: 100%;
+  }
 }

@@ -8,14 +8,20 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "check": "tsc",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "deploy": "npm run build && npx wrangler@latest deploy",
+    "capability:dev": "vite capability --config capability/vite.config.ts",
+    "capability:build": "tsc && vite build --config capability/vite.config.ts",
+    "capability:deploy": "npm run capability:build && npx wrangler@latest deploy --config capability/wrangler.jsonc"
   },
   "dependencies": {
     "three": "^0.188.0",
     "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@types/three": "^0.188.0",
+    "qrcode": "^1.5.4",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

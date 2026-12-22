@@ -2,7 +2,7 @@
 
 # kyber2
 
-A browser game made with [Three.js](https://threejs.org), meant to run on school computers. It will be hosted on a classmate's website. So far it has first-person movement and a course to test it on.
+A browser game made with [Three.js](https://threejs.org), meant to run on school computers. Play it at [kyber2.volli.page](https://kyber2.volli.page). It will also be hosted on a classmate's website. So far it has a start menu, first-person movement and a course to test it on.
 
 AI agents working on this project follow [AGENTS.md](AGENTS.md).
 
@@ -19,7 +19,7 @@ Open the address it prints. `npm run build` type-checks the code and writes the 
 
 ## Controls
 
-Click the game to capture the mouse, and press `Esc` to release it.
+Click **Start** to play. `Esc` pauses the game and releases the mouse.
 
 | Action | Key |
 | --- | --- |
@@ -31,12 +31,28 @@ Click the game to capture the mouse, and press `Esc` to release it.
 
 Speeds, jump height, slope limit and camera effects are set in [src/player/config.ts](src/player/config.ts). Set `motion` to `0` there to turn the camera effects off.
 
+## Graphics settings
+
+**Settings** in the menu has two presets. The browser remembers the choice, and changing it doesn't need a reload.
+
+| | School PC (default) | Ultra |
+| --- | --- | --- |
+| Resolution | Lowered when the game can't hold 60 FPS, and never above one rendered pixel per page pixel | Always the screen's full resolution |
+| Sun shadows | No | Yes |
+| Ground texture at flat angles | Normal | Sharper |
+
+The presets are defined in [src/engine/graphics.ts](src/engine/graphics.ts). New effects that cost speed belong in Ultra only.
+
 ## Goals
 
 - **Opens in the browser.** It must work in Chrome on the school's computers, and should work in other current browsers.
-- **60 FPS** on the school's computers.
+- **60 FPS** on the school's computers with the School PC preset.
 
 ## Put it on a website
+
+[kyber2.volli.page](https://kyber2.volli.page) and [capability.volli.page](https://capability.volli.page) run on Cloudflare. After signing in once with `npx wrangler login`, update them with `npm run deploy` and `npm run capability:deploy`.
+
+To put the game on another website:
 
 1. Run `npm run build`.
 2. Copy everything inside `dist/` to a folder on the website, such as `games/kyber2/`. It works from any folder and needs no server code.
@@ -64,7 +80,7 @@ The specs come from a listing for computers the school was giving away. The scho
 
 ## Rendering: WebGPU, with WebGL 2 as fallback
 
-The game uses Three.js's `WebGPURenderer`. If the browser has no WebGPU, it [switches to WebGL 2](https://threejs.org/docs/pages/WebGPURenderer.html) by itself. The overlay in the top left corner shows which one is active. Add `?webgl` to the address to force WebGL 2.
+The game uses Three.js's `WebGPURenderer`. If the browser has no WebGPU, it [switches to WebGL 2](https://threejs.org/docs/pages/WebGPURenderer.html) by itself. The overlay in the top right corner shows which one is active. Add `?webgl` to the address to force WebGL 2.
 
 - **The school's current computers** should support WebGPU, but this hasn't been tested on one.
 - **The computer in the table** will most likely use WebGL 2. Intel [removed DirectX 12](https://www.intel.com/content/www/us/en/support/articles/000057520/graphics.html) from its graphics drivers, and Chrome's WebGPU on Windows needs it.
@@ -78,24 +94,23 @@ Supporting both has two consequences for the code:
 
 Import from `three/webgpu`, and write custom shaders in TSL (Three.js's shading language). GLSL `ShaderMaterial` doesn't work with this renderer.
 
-### Check a computer
+## Test a computer
 
-1. Press `Win + R` and run `dxdiag`. The **Display** tab shows the graphics card and driver version.
-2. In Chrome or Edge, open any `https://` page, press `F12` and run this in the console:
+[capability.volli.page](https://capability.volli.page) shows whether a computer can run the game and how fast it is.
 
-   ```js
-   await navigator.gpu?.requestAdapter()
-   ```
+1. Open it in Chrome on that computer and press **Start the test**. It takes about 30 seconds.
+2. When the results appear, take a photo of the whole screen, with the QR code sharp and in full view.
+3. Send the photo to an agent in this project. [AGENTS.md](AGENTS.md) tells it how to record the results.
 
-   `null` or `undefined` means WebGPU doesn't work there.
+The test uses the game's own renderer and test course, on both WebGPU and WebGL 2. It doesn't send or save anything. Its code is in `capability/`.
 
 ## Keeping it fast
 
-If the game can't hold 60 FPS, it lowers its render resolution in steps, down to 60%, and raises it again when it can. The overlay shows the current resolution. This helps when the graphics chip is the limit, but not when the processor is, so the rules below still matter:
+With the School PC preset, the game lowers its render resolution in steps, down to 60%, when it can't hold 60 FPS. It raises it again when it can. The overlay shows the current resolution. This helps when the graphics chip is the limit, but not when the processor is, so the rules below still matter:
 
 - **Draw few separate objects.** Merge static geometry, share materials, and use `InstancedMesh` for repeated objects.
 - **Draw fewer pixels.** Avoid layers of see-through objects, and keep the pixel ratio at 1 or lower.
-- **Keep lighting cheap.** Prefer baked lighting to real-time shadows, and avoid full-screen effects.
+- **Keep lighting cheap.** Prefer baked lighting, and keep real-time shadows and full-screen effects in the Ultra preset.
 - **Keep downloads small.** Use low-poly `.glb` models and small or compressed textures. The hard drive may also be slow.
 - **Measure on the real computer.** A game that runs well on a development PC can still be slow here.
 

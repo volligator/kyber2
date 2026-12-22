@@ -6,10 +6,59 @@
     <title>kyber2</title>
     <link rel="icon" href="./assets/icon.svg" />
     <link rel="stylesheet" href="./src/style.css" />
+    <script>
+      // Shows #load-problem when the game's own script can't be downloaded or doesn't run in this browser.
+      addEventListener('error', () => document.documentElement.classList.add('failed'), true);
+    </script>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="stats"></div>
+
+    <main id="menu">
+      <section id="menu-main">
+        <h1>kyber2</h1>
+        <button id="play" class="primary" type="button" disabled>Loading</button>
+        <p id="load-problem" role="alert">The game didn't load. Reload the page, or update your browser.</p>
+        <p id="play-problem" role="alert" hidden>
+          The browser didn't let the game use the mouse. Click the button to try again.
+        </p>
+        <button id="open-settings" type="button" disabled>Settings</button>
+        <dl>
+          <dt>Mouse</dt>
+          <dd>Look</dd>
+          <dt>W A S D</dt>
+          <dd>Move</dd>
+          <dt>Space</dt>
+          <dd>Jump</dd>
+          <dt>Shift</dt>
+          <dd>Sprint</dd>
+          <dt>C</dt>
+          <dd>Crouch</dd>
+          <dt>Esc</dt>
+          <dd>Pause</dd>
+        </dl>
+      </section>
+
+      <section id="menu-settings" hidden>
+        <h2>Settings</h2>
+        <fieldset>
+          <legend>Graphics</legend>
+          <label>
+            <input type="radio" name="graphics" value="school" />
+            <strong>School PC</strong>
+            <span>No shadows. Lowers the resolution when needed to stay at 60 FPS.</span>
+          </label>
+          <label>
+            <input type="radio" name="graphics" value="ultra" />
+            <strong>Ultra</strong>
+            <span>Sun shadows, sharper ground and always full resolution. Needs a fast graphics card.</span>
+          </label>
+        </fieldset>
+        <button id="close-settings" type="button">Back</button>
+      </section>
+    </main>
+
     <div id="error" hidden>
       The game couldn't start its 3D graphics. Update your browser, or turn on "graphics acceleration" in its
       settings and restart it.

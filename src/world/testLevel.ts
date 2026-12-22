@@ -68,16 +68,29 @@ export function createTestLevel(scene: Scene): Level {
 
   const collider = builder.build();
   const material = new MeshLambertMaterial({ map: createGridTexture(), vertexColors: true });
-  scene.add(new Mesh(collider, material), labels);
+  const mesh = new Mesh(collider, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh, labels);
 
   scene.background = new Color(0x9fb8c8);
   scene.fog = new Fog(0x9fb8c8, 50, 130);
   scene.add(new HemisphereLight(0xe8f2ff, 0x6b6458, 1.8));
   const sun = new DirectionalLight(0xfff2dd, 2.2);
-  sun.position.set(30, 50, 20);
+  // From the side, so the shadows are in view from the start.
+  sun.position.set(45, 42, 12);
+  setUpShadow(sun);
   scene.add(sun);
 
   return { collider, spawn: new Vector3(0, 0, 0), spawnYaw: 0, killY: -20 };
+}
+
+/** Covers the whole level. The graphics preset decides if the shadow is used. */
+function setUpShadow({ shadow }: DirectionalLight): void {
+  const radius = HALF_SIZE * Math.SQRT2;
+  Object.assign(shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: 1, far: 130 });
+  shadow.mapSize.set(4096, 4096);
+  shadow.normalBias = 0.04;
 }
 
 type AddLabel = (text: string, x: number, y: number, z: number, yaw?: number) => void;

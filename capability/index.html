@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>kyber2 computer test</title>
+    <link rel="icon" href="../assets/icon.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script>
+      // Shows #load-problem when the test's own script can't be downloaded or doesn't run in this browser.
+      addEventListener('error', () => document.documentElement.classList.add('failed'), true);
+    </script>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <main id="start">
+      <h1>Can this computer run kyber2?</h1>
+      <p>
+        Takes about 30 seconds and fills the screen. Don't switch tabs while it runs. When the results appear, take a
+        photo of the whole screen.
+      </p>
+      <button id="run" type="button" disabled>Start the test</button>
+      <p id="load-problem" role="alert">The test didn't load. Reload the page. If this stays, take a photo of it.</p>
+      <p class="note">Nothing is installed, saved or sent anywhere.</p>
+    </main>
+
+    <div id="progress" hidden>
+      <span id="step"></span>
+      <progress id="bar" max="1" value="0"></progress>
+    </div>
+
+    <main id="report" hidden></main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

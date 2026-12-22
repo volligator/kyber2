@@ -23,7 +23,7 @@ export async function createRenderer(canvas: HTMLCanvasElement): Promise<Rendere
   return { renderer, backend: isWebGPU ? 'WebGPU' : 'WebGL 2' };
 }
 
-/** The target computers have weak integrated graphics, so a scale of 1 is never above 1:1. */
-export function setResolution(renderer: WebGPURenderer, scale: number): void {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1) * scale);
+/** School computers have weak integrated graphics, so by default a scale of 1 is never above 1:1. */
+export function setResolution(renderer: WebGPURenderer, scale: number, maxPixelRatio = 1): void {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio) * scale);
 }

@@ -3,14 +3,17 @@ import { Player } from './player/physics';
 import { View } from './player/camera';
 import { config } from './player/config';
 import { PerspectiveCamera, Scene } from 'three/webgpu';
+import { applyGraphics, GRAPHICS, loadPreset, savePreset } from './engine/graphics';
 import { FIXED_DT, startLoop } from './engine/loop';
 import { createRenderer, setResolution } from './engine/renderer';
 import { ResolutionScaler } from './engine/resolution';
 import { createStats } from './engine/stats';
+import { Menu } from './menu';
 import { createTestLevel } from './world/testLevel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const { renderer, backend } = await createRenderer(canvas).catch((error: unknown) => {
+  document.querySelector<HTMLElement>('#menu')!.hidden = true;
   document.querySelector<HTMLElement>('#error')!.hidden = false;
   throw error;
 });
@@ -23,17 +26,40 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight, false);
+  updateResolution();
 });
 
 const stats = createStats(document.querySelector<HTMLElement>('#stats')!, renderer, backend);
 
-const resolution = new ResolutionScaler();
+let preset = loadPreset();
+let resolution = new ResolutionScaler();
+function updateResolution() {
+  setResolution(renderer, resolution.scale, GRAPHICS[preset].maxPixelRatio);
+}
+function usePreset() {
+  resolution = new ResolutionScaler();
+  updateResolution();
+  applyGraphics(preset, renderer, scene);
+}
+usePreset();
 
 const input = new Input();
-input.attach(canvas);
+const menu = new Menu({
+  preset,
+  onPlay: () => input.capture(),
+  onPreset(chosen) {
+    preset = chosen;
+    savePreset(preset);
+    usePreset();
+  },
+});
+input.attach(canvas, (captured) => (captured ? menu.close() : menu.open()));
+
 const player = new Player(level, input);
 const view = new View(camera, player, input);
+/** Set by agents and the console, separately from the menu. */
 let paused = false;
+const isPaused = () => paused || menu.isOpen;
 function tick() {
   player.update(FIXED_DT);
   view.tick(FIXED_DT);
@@ -41,13 +67,13 @@ function tick() {
 tick();
 startLoop(renderer, {
   fixedUpdate() {
-    if (!paused) tick();
+    if (!isPaused()) tick();
   },
   frameUpdate(_, alpha) {
-    view.draw(paused ? 1 : alpha);
+    view.draw(isPaused() ? 1 : alpha);
   },
   render(frameTime) {
-    if (resolution.sample(frameTime)) setResolution(renderer, resolution.scale);
+    if (GRAPHICS[preset].adaptiveResolution && resolution.sample(frameTime)) updateResolution();
     renderer.render(scene, camera);
     stats.frame(frameTime, resolution.scale);
   },
@@ -65,6 +91,7 @@ if (import.meta.env.DEV) {
       player,
       input,
       config,
+      menu,
       pause(value = true) {
         paused = value;
       },
