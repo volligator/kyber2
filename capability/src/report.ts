@@ -1,5 +1,5 @@
 import { toCanvas } from 'qrcode';
-import { GRASS_STEPS, HEIGHT, LIVE_BLADES, TEST_NAMES, WIDTH, type Backend, type BackendResult } from './benchmark';
+import { GRASS_STEPS, HEIGHT, TEST_NAMES, WIDTH, type Backend, type BackendResult } from './benchmark';
 import type { FeatureInfo, GpuInfo, SystemInfo } from './system';
 
 export interface Results {
@@ -152,7 +152,7 @@ function speedTable(benchmarks: Results['benchmarks']): HTMLElement {
   );
   body.push(
     row('Grass that fits in 12 ms', BACKENDS.map((b) => [grassBudget(benchmarks[b]), 'none'])),
-    row(`Real FPS, ${LIVE_BLADES / 1000}k blades`, BACKENDS.map((b) => {
+    row('Real FPS in the game', BACKENDS.map((b) => {
       const { live } = benchmarks[b];
       return live ? [`${live.fps} (low ${live.lowFps})`, live.fps >= 58 ? 'good' : 'bad'] : ['failed', 'none'];
     })),

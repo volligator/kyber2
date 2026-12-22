@@ -1,4 +1,5 @@
-import { DirectionalLight, Mesh, Texture, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { DirectionalLight, type Scene, type WebGPURenderer } from 'three/webgpu';
+import type { GrassOptions } from '../world/grass';
 
 export type GraphicsPreset = 'school' | 'ultra';
 
@@ -8,47 +9,19 @@ interface GraphicsOptions {
   /** Lower the resolution when the game can't hold 60 FPS. */
   adaptiveResolution: boolean;
   shadows: boolean;
-  /** Sharpness of textures seen at a flat angle, from 1 to 16. */
-  anisotropy: number;
+  grass: GrassOptions;
 }
 
 export const GRAPHICS: Record<GraphicsPreset, GraphicsOptions> = {
-  school: { maxPixelRatio: 1, adaptiveResolution: true, shadows: false, anisotropy: 4 },
-  ultra: { maxPixelRatio: 2, adaptiveResolution: false, shadows: true, anisotropy: 16 },
+  school: { maxPixelRatio: 1, adaptiveResolution: true, shadows: false, grass: { density: 90, distance: 28 } },
+  ultra: { maxPixelRatio: 2, adaptiveResolution: false, shadows: true, grass: { density: 280, distance: 48 } },
 };
 
-/** Sets up the lights and textures already in the scene. Call it again after adding more. */
-export function applyGraphics(preset: GraphicsPreset, renderer: WebGPURenderer, scene: Scene): void {
-  const { shadows, anisotropy } = GRAPHICS[preset];
+/** Turns the shadows of the lights in the scene on or off. */
+export function applyShadows(preset: GraphicsPreset, renderer: WebGPURenderer, scene: Scene): void {
+  const { shadows } = GRAPHICS[preset];
   renderer.shadowMap.enabled = shadows;
   scene.traverse((object) => {
     if (object instanceof DirectionalLight) object.castShadow = shadows;
-    if (!(object instanceof Mesh)) return;
-    for (const { map } of [object.material].flat()) {
-      if (!(map instanceof Texture) || map.anisotropy === anisotropy) continue;
-      map.anisotropy = anisotropy;
-      map.needsUpdate = true;
-    }
   });
-}
-
-const STORAGE_KEY = 'kyber2.graphics';
-
-/** The preset chosen last time. A computer that hasn't chosen one gets the one for slow computers. */
-export function loadPreset(): GraphicsPreset {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved !== null && Object.hasOwn(GRAPHICS, saved)) return saved as GraphicsPreset;
-  } catch {
-    // Storage is blocked, for example in a sandboxed iframe.
-  }
-  return 'school';
-}
-
-export function savePreset(preset: GraphicsPreset): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, preset);
-  } catch {
-    // The choice then lasts until the page is closed.
-  }
 }

@@ -1,10 +1,11 @@
-import type { GraphicsPreset } from './engine/graphics';
+import type { Settings } from './settings';
+import { LOOKS, type LookName } from './world/looks';
 
 interface MenuOptions {
-  preset: GraphicsPreset;
+  settings: Settings;
   /** Tries to start or resume the game. Resolves to false if the browser refuses the mouse. */
   onPlay(): Promise<boolean>;
-  onPreset(preset: GraphicsPreset): void;
+  onChange(settings: Settings): void;
 }
 
 /** The start and pause menu. Its text is in index.html. */
@@ -16,7 +17,7 @@ export class Menu {
   private readonly play = find<HTMLButtonElement>('#play');
   private readonly openSettings = find<HTMLButtonElement>('#open-settings');
 
-  constructor({ preset, onPlay, onPreset }: MenuOptions) {
+  constructor({ settings, onPlay, onChange }: MenuOptions) {
     this.play.addEventListener('click', async () => {
       this.play.disabled = true;
       this.problem.hidden = true;
@@ -32,9 +33,15 @@ export class Menu {
     window.addEventListener('keydown', (event) => {
       if (event.code === 'Escape' && this.isOpen && !this.settings.hidden) this.closeSettings();
     });
-    for (const input of this.settings.querySelectorAll<HTMLInputElement>('input[name=graphics]')) {
-      input.checked = input.value === preset;
-      input.addEventListener('change', () => onPreset(input.value as GraphicsPreset));
+    addLooks(find('#looks'));
+    const chosen: Settings = { ...settings };
+    for (const input of this.settings.querySelectorAll<HTMLInputElement>('input')) {
+      const name = input.name as keyof Settings;
+      input.checked = input.value === chosen[name];
+      input.addEventListener('change', () => {
+        Object.assign(chosen, { [name]: input.value });
+        onChange({ ...chosen });
+      });
     }
 
     this.play.textContent = 'Start';
@@ -66,6 +73,20 @@ export class Menu {
   private showSettings(visible: boolean): void {
     this.settings.hidden = !visible;
     this.main.hidden = visible;
+  }
+}
+
+/** One choice for each look, with a small picture of its sky, grass and ground. */
+function addLooks(list: HTMLElement): void {
+  for (const name of Object.keys(LOOKS) as LookName[]) {
+    const { label, swatch } = LOOKS[name];
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'radio', name: 'look', value: name });
+    const picture = document.createElement('i');
+    for (const [part, color] of Object.entries(swatch)) picture.style.setProperty(`--${part}`, color);
+    const choice = document.createElement('label');
+    choice.append(input, picture, label);
+    list.append(choice);
   }
 }
 

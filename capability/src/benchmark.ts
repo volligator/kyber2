@@ -8,11 +8,10 @@ export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
 export const GRASS_STEPS = [50_000, 150_000, 400_000];
-export const LIVE_BLADES = 50_000;
 export const OBJECTS = 1000;
 
 const TESTS: { name: string; create: () => TestScene }[] = [
-  { name: 'Game test course', create: courseScene },
+  { name: 'The game, Meadow look', create: courseScene },
   ...GRASS_STEPS.map((blades) => ({
     name: `Grass, ${blades / 1000}k blades`,
     create: () => grassScene(blades),
@@ -60,7 +59,7 @@ export async function runBenchmark(
       disposeScene(scene);
     }
     onStep('Playing for 4 seconds');
-    const scene = grassScene(LIVE_BLADES);
+    const scene = courseScene();
     live = await play(renderer, scene, 4000);
     disposeScene(scene);
     return { times, live };

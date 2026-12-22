@@ -33,6 +33,11 @@ body {
   height: 100vh;
 }
 
+/* For looks with large pixels. */
+#game.pixelated {
+  image-rendering: pixelated;
+}
+
 #stats {
   position: fixed;
   top: 8px;
@@ -70,7 +75,7 @@ body {
   display: flex;
   width: calc(25.5em + var(--slope));
   max-width: 100vw;
-  padding: 2em calc(1.5em + var(--slope)) 2em 4em;
+  padding: 1.5em calc(1.5em + var(--slope)) 1.5em 4em;
   overflow-y: auto;
   color: var(--text);
   background: var(--sign);
@@ -202,6 +207,43 @@ body {
 
 #menu label:has(:checked) {
   box-shadow: inset 0 0 0 0.2em var(--go);
+}
+
+#menu #looks {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+  margin-bottom: 0.25em;
+}
+
+/* The picture takes the place of the round button, which stays available to the keyboard. */
+#menu #looks label {
+  position: relative;
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.9;
+}
+
+#menu #looks input {
+  position: absolute;
+  opacity: 0;
+}
+
+/* Above the picture, unlike a shadow on the label itself. */
+#menu #looks label:has(:checked)::after {
+  position: absolute;
+  inset: 0;
+  border: 0.2em solid var(--go);
+  border-radius: inherit;
+  content: '';
+}
+
+#menu #looks i {
+  height: 2.6em;
+  background: linear-gradient(var(--sky) 52%, var(--grass) 52% 80%, var(--ground) 80%);
 }
 
 #menu input {

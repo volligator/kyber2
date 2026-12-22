@@ -23,6 +23,8 @@ export interface BoxOptions {
   /** Rotation around the vertical axis in degrees. */
   yaw?: number;
   color: number;
+  /** Grass may grow on it. */
+  grassy?: boolean;
 }
 
 export interface RampOptions {
@@ -37,20 +39,25 @@ export interface RampOptions {
   /** Uphill direction in degrees: 0 is -Z, 90 is -X, 180 is +Z, 270 is +X. */
   yaw?: number;
   color: number;
+  /** Grass may grow on it. */
+  grassy?: boolean;
 }
 
-/** Collects static shapes and merges them into one geometry, so the level is one draw call. */
+/**
+ * Collects static shapes and merges them into one geometry, so the level is one draw call.
+ * Its `grassy` attribute is 1 on surfaces where grass may grow and 0 elsewhere.
+ */
 export class LevelBuilder {
   private readonly parts: BufferGeometry[] = [];
 
-  box({ x, z, y = 0, width, height, depth, yaw = 0, color }: BoxOptions): void {
+  box({ x, z, y = 0, width, height, depth, yaw = 0, color, grassy = false }: BoxOptions): void {
     const geometry = new BoxGeometry(width, height, depth);
     geometry.translate(0, height / 2, 0);
-    this.add(geometry, x, y, z, yaw, color);
+    this.add(geometry, x, y, z, yaw, color, grassy);
   }
 
   /** A solid wedge with a vertical back. Returns its horizontal length. */
-  ramp({ x, z, y = 0, width, rise, angle, yaw = 0, color }: RampOptions): number {
+  ramp({ x, z, y = 0, width, rise, angle, yaw = 0, color, grassy = false }: RampOptions): number {
     const length = rampLength(rise, angle);
     const w = width / 2;
     // Low edge at z = 0, high edge at z = -length.
@@ -69,16 +76,16 @@ export class LevelBuilder {
     ];
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(triangles.flat(2)), 3));
-    this.add(geometry, x, y, z, yaw, color);
+    this.add(geometry, x, y, z, yaw, color, grassy);
     return length;
   }
 
   /** The top of a sphere: a smooth hill whose slope changes everywhere. */
-  hill(x: number, z: number, height: number, radius: number, color: number): void {
+  hill(x: number, z: number, height: number, radius: number, color: number, grassy = false): void {
     const theta = Math.acos((radius - height) / radius);
     const geometry = new SphereGeometry(radius, 48, 12, 0, Math.PI * 2, 0, theta);
     geometry.translate(0, height - radius, 0);
-    this.add(geometry, x, 0, z, 0, color);
+    this.add(geometry, x, 0, z, 0, color, grassy);
   }
 
   build(): BufferGeometry {
@@ -89,7 +96,15 @@ export class LevelBuilder {
     return merged;
   }
 
-  private add(source: BufferGeometry, x: number, y: number, z: number, yaw: number, color: number): void {
+  private add(
+    source: BufferGeometry,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    color: number,
+    grassy: boolean,
+  ): void {
     const geometry = source.index ? source.toNonIndexed() : source;
     geometry.applyMatrix4(new Matrix4().makeRotationY(yaw * DEG).setPosition(x, y, z));
     geometry.computeVertexNormals();
@@ -100,6 +115,7 @@ export class LevelBuilder {
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) colors.set([r, g, b], i * 3);
     geometry.setAttribute('color', new BufferAttribute(colors, 3));
+    geometry.setAttribute('grassy', new BufferAttribute(new Float32Array(count).fill(grassy ? 1 : 0), 1));
     this.parts.push(geometry);
   }
 }

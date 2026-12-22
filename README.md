@@ -2,7 +2,7 @@
 
 # kyber2
 
-A browser game made with [Three.js](https://threejs.org), meant to run on school computers. Play it at [kyber2.volli.page](https://kyber2.volli.page). It will also be hosted on a classmate's website. So far it has a start menu, first-person movement and a course to test it on.
+A browser game made with [Three.js](https://threejs.org), meant to run on school computers. Play it at [kyber2.volli.page](https://kyber2.volli.page). It will also be hosted on a classmate's website. So far it has a start menu, first-person movement, a course to test it on and nine looks to choose from.
 
 AI agents working on this project follow [AGENTS.md](AGENTS.md).
 
@@ -31,15 +31,35 @@ Click **Start** to play. `Esc` pauses the game and releases the mouse.
 
 Speeds, jump height, slope limit and camera effects are set in [src/player/config.ts](src/player/config.ts). Set `motion` to `0` there to turn the camera effects off.
 
-## Graphics settings
+## Looks
 
-**Settings** in the menu has two presets. The browser remembers the choice, and changing it doesn't need a reload.
+**Settings** in the menu has nine looks. Each one changes the grass, ground, sky, light and obstacles. The game behind the menu shows the choice right away, and the browser remembers it.
+
+| Look | Style |
+| --- | --- |
+| Meadow (default) | Soft, sunny field with flowers |
+| Cartoon | Flat colors, dark outlines and chunky grass |
+| Low poly | Folded shapes, pastel colors and pointed mountains |
+| Ink | Pen and brush on white paper, with a red sun |
+| Harvest | Tall wheat in the evening sun |
+| Neon | Glowing grid, striped sun and grass with light running through it |
+| Pixel | Large pixels, few colors and wind in steps |
+| Night glow | Another planet at night, with plants that light up near the player |
+| Plain | The bare test course with a one-meter grid and no grass. The fastest |
+
+The looks are in [src/world/looks](src/world/looks). To add one, copy the file that comes closest, change it, and list it in [index.ts](src/world/looks/index.ts). It then appears in the settings by itself.
+
+The grass is in [src/world/grass.ts](src/world/grass.ts). It grows on every part of the level that is marked `grassy`, as long as nothing covers it. The wind moves it in the shader, and it bends away from the player.
+
+## Graphics presets
+
+**Settings** also has two presets. The browser remembers this choice too, and changing it doesn't need a reload.
 
 | | School PC (default) | Ultra |
 | --- | --- | --- |
 | Resolution | Lowered when the game can't hold 60 FPS, and never above one rendered pixel per page pixel | Always the screen's full resolution |
-| Sun shadows | No | Yes |
-| Ground texture at flat angles | Normal | Sharper |
+| Shadows | No | Yes |
+| Grass | Up to 28 m away. Thinner when the game can't hold 60 FPS | Up to 48 m away, and up to three times as dense |
 
 The presets are defined in [src/engine/graphics.ts](src/engine/graphics.ts). New effects that cost speed belong in Ultra only.
 
@@ -102,11 +122,11 @@ Import from `three/webgpu`, and write custom shaders in TSL (Three.js's shading 
 2. When the results appear, take a photo of the whole screen, with the QR code sharp and in full view.
 3. Send the photo to an agent in this project. [AGENTS.md](AGENTS.md) tells it how to record the results.
 
-The test uses the game's own renderer and test course, on both WebGPU and WebGL 2. It doesn't send or save anything. Its code is in `capability/`.
+The test runs the game itself with the Meadow look and the School PC preset, and then separate tests, on both WebGPU and WebGL 2. It doesn't send or save anything. Its code is in `capability/`.
 
 ## Keeping it fast
 
-With the School PC preset, the game lowers its render resolution in steps, down to 60%, when it can't hold 60 FPS. It raises it again when it can. The overlay shows the current resolution. This helps when the graphics chip is the limit, but not when the processor is, so the rules below still matter:
+With the School PC preset, the game lowers its render resolution in steps, down to 60%, when it can't hold 60 FPS. It also thins the grass, down to 40%. It raises both again when it can. The overlay shows the current resolution. This helps when the graphics chip is the limit, but not when the processor is, so the rules below still matter:
 
 - **Draw few separate objects.** Merge static geometry, share materials, and use `InstancedMesh` for repeated objects.
 - **Draw fewer pixels.** Avoid layers of see-through objects, and keep the pixel ratio at 1 or lower.

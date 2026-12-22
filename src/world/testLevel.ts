@@ -1,26 +1,25 @@
 import {
   CanvasTexture,
-  Color,
-  DirectionalLight,
   DoubleSide,
-  Fog,
   Group,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   PlaneGeometry,
-  RepeatWrapping,
   SRGBColorSpace,
   Vector3,
   type BufferGeometry,
   type Scene,
 } from 'three/webgpu';
 import { LevelBuilder, rampLength } from './builder';
+import { createGrassField, type GrassField, type Rectangle } from './field';
 
 export interface Level {
   /** World-space triangles of everything solid. Non-indexed, never moves. */
   collider: BufferGeometry;
+  /** Where grass grows. */
+  grass: GrassField;
+  /** Material of the lines on the ground. */
+  markings: MeshBasicMaterial;
   /** Position of the player's feet at the start. */
   spawn: Vector3;
   /** Direction the player faces at the start, in radians. 0 looks along -Z. */
@@ -31,6 +30,7 @@ export interface Level {
 
 const COLORS = {
   ground: 0x8b949c,
+  border: 0xa3adb5,
   wall: 0x59636e,
   platform: 0xb9c0c7,
   slope: [0x6fbf73, 0x9ccc65, 0xd4c94a, 0xf0a63c, 0xe5734a, 0xc94f4f],
@@ -41,9 +41,10 @@ const COLORS = {
 };
 
 const HALF_SIZE = 50;
+const SPRINT_STRIP: Rectangle = { minX: -2.2, maxX: 2.2, minZ: 3, maxZ: 45 };
 
 /**
- * A movement test course. Units are meters and the player starts in the middle, looking along -Z.
+ * A movement test course, without light or surface materials. Units are meters and the player starts in the middle, looking along -Z.
  *
  * - Ahead: ramps from 15 to 65 degrees that share one top platform.
  * - Ahead right: ridges with sharp tops and valleys, a side slope and a smooth hill.
@@ -64,44 +65,29 @@ export function createTestLevel(scene: Scene): Level {
   addStairs(builder, label);
   addTightSpaces(builder, label);
   addJumps(builder, label);
-  addSprintStrip(labels, label);
+  const markings = addSprintStrip(labels, label);
 
   const collider = builder.build();
-  const material = new MeshLambertMaterial({ map: createGridTexture(), vertexColors: true });
-  const mesh = new Mesh(collider, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh, labels);
-
-  scene.background = new Color(0x9fb8c8);
-  scene.fog = new Fog(0x9fb8c8, 50, 130);
-  scene.add(new HemisphereLight(0xe8f2ff, 0x6b6458, 1.8));
-  const sun = new DirectionalLight(0xfff2dd, 2.2);
-  // From the side, so the shadows are in view from the start.
-  sun.position.set(45, 42, 12);
-  setUpShadow(sun);
-  scene.add(sun);
-
-  return { collider, spawn: new Vector3(0, 0, 0), spawnYaw: 0, killY: -20 };
-}
-
-/** Covers the whole level. The graphics preset decides if the shadow is used. */
-function setUpShadow({ shadow }: DirectionalLight): void {
-  const radius = HALF_SIZE * Math.SQRT2;
-  Object.assign(shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: 1, far: 130 });
-  shadow.mapSize.set(4096, 4096);
-  shadow.normalBias = 0.04;
+  scene.add(labels);
+  return {
+    collider,
+    grass: createGrassField(collider, HALF_SIZE * 2, [SPRINT_STRIP]),
+    markings,
+    spawn: new Vector3(0, 0, 0),
+    spawnYaw: 0,
+    killY: -20,
+  };
 }
 
 type AddLabel = (text: string, x: number, y: number, z: number, yaw?: number) => void;
 
 function addGroundAndWalls(builder: LevelBuilder): void {
   const size = HALF_SIZE * 2;
-  builder.box({ x: 0, z: 0, y: -1, width: size, height: 1, depth: size, color: COLORS.ground });
+  builder.box({ x: 0, z: 0, y: -1, width: size, height: 1, depth: size, color: COLORS.ground, grassy: true });
   for (const side of [-1, 1]) {
     const edge = side * (HALF_SIZE - 0.5);
-    builder.box({ x: 0, z: edge, width: size, height: 4, depth: 1, color: COLORS.wall });
-    builder.box({ x: edge, z: 0, width: 1, height: 4, depth: size - 2, color: COLORS.wall });
+    builder.box({ x: 0, z: edge, width: size, height: 4, depth: 1, color: COLORS.border });
+    builder.box({ x: edge, z: 0, width: 1, height: 4, depth: size - 2, color: COLORS.border });
   }
 }
 
@@ -135,16 +121,16 @@ function addTerrain(builder: LevelBuilder, label: AddLabel): void {
   let z = -6;
   for (const [up, down] of [[30, 30], [20, 40]]) {
     label(`${up}° / ${down}°`, x + width / 2 + 0.8, 1, z);
-    builder.ramp({ x, z, width, rise, angle: up, color });
+    builder.ramp({ x, z, width, rise, angle: up, color, grassy: true });
     z -= rampLength(rise, up) + rampLength(rise, down);
-    builder.ramp({ x, z, width, rise, angle: down, yaw: 180, color });
+    builder.ramp({ x, z, width, rise, angle: down, yaw: 180, color, grassy: true });
   }
 
   // A slope to walk along sideways.
-  builder.ramp({ x: 30, z: -14, width: 16, rise: 2.5, angle: 30, yaw: 270, color });
+  builder.ramp({ x: 30, z: -14, width: 16, rise: 2.5, angle: 30, yaw: 270, color, grassy: true });
   label('side slope 30°', 32, 1.8, -5.5);
 
-  builder.hill(34, -34, 2.5, 10, color);
+  builder.hill(34, -34, 2.5, 10, color, true);
   label('hill 0-41°', 34, 3.4, -34);
 }
 
@@ -244,15 +230,17 @@ function addJumps(builder: LevelBuilder, label: AddLabel): void {
   }
 }
 
-function addSprintStrip(group: Group, label: AddLabel): void {
-  const line = new MeshBasicMaterial({ color: 0xffffff });
+/** Returns the material of the lines, so a look can color them. */
+function addSprintStrip(group: Group, label: AddLabel): MeshBasicMaterial {
+  const material = new MeshBasicMaterial();
   for (let distance = 0; distance <= 40; distance += 10) {
-    const mark = new Mesh(new PlaneGeometry(4, 0.12), line);
+    const mark = new Mesh(new PlaneGeometry(4, 0.12), material);
     mark.rotation.x = -Math.PI / 2;
     mark.position.set(0, 0.01, 4 + distance);
     group.add(mark);
-    label(`${distance} m`, 2.8, 0.6, 4 + distance, 180);
+    label(`${distance} m`, 2.8, 0.9, 4 + distance, 180);
   }
+  return material;
 }
 
 /** A sign that faces +Z, or -Z with a yaw of 180. Not solid. */
@@ -276,36 +264,4 @@ function createLabel(text: string, x: number, y: number, z: number, yaw: number)
   mesh.position.set(x, y, z);
   mesh.rotation.y = (yaw * Math.PI) / 180;
   return mesh;
-}
-
-/** One-meter squares with a thin half-meter cross, multiplied with the vertex colors. */
-function createGridTexture(): CanvasTexture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size * 2;
-  canvas.height = size * 2;
-  const context = canvas.getContext('2d')!;
-  for (let row = 0; row < 2; row += 1) {
-    for (let column = 0; column < 2; column += 1) {
-      const x = column * size;
-      const y = row * size;
-      context.fillStyle = (row + column) % 2 ? '#e2e2e2' : '#fff';
-      context.fillRect(x, y, size, size);
-      context.strokeStyle = 'rgb(0 0 0 / 12%)';
-      context.lineWidth = 2;
-      context.strokeRect(x + size / 2, y, size / 2, size / 2);
-      context.strokeRect(x, y + size / 2, size / 2, size / 2);
-      context.strokeStyle = 'rgb(0 0 0 / 45%)';
-      context.lineWidth = 5;
-      context.strokeRect(x, y, size, size);
-    }
-  }
-
-  const texture = new CanvasTexture(canvas);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.repeat.set(0.5, 0.5);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
 }

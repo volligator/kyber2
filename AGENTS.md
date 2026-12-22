@@ -47,6 +47,6 @@ The user may send a photo of the results screen from [capability.volli.page](htt
 4. If it is a school computer, update **Target computer** and **Rendering** in [README.md](README.md) to match.
 5. Tell the user in plain words whether the game will hold 60 FPS there, which of WebGPU and WebGL 2 is faster, and how much grass fits.
 
-In the JSON, `ms` is the time per frame at 1920 × 1080 for, in order: the test course, 50k, 150k and 400k grass blades, and 1000 separate objects. 60 FPS needs 16.7 ms or less, and 12 ms leaves room for the rest of the game. `fps` is the real frame rate with 50k blades and the average of the slowest 1% of frames. It can't be higher than the screen's refresh rate, `hz`. If `interrupted` is there, the speeds are wrong and the test has to be run again.
+In the JSON, `ms` is the time per frame at 1920 × 1080 for, in order: the game with the Meadow look and the School PC preset, 50k, 150k and 400k grass blades, and 1000 separate objects. 60 FPS needs 16.7 ms or less, and 12 ms leaves room for the rest of the game. `fps` is the real frame rate in the game and the average of the slowest 1% of frames. It can't be higher than the screen's refresh rate, `hz`. If `interrupted` is there, the speeds are wrong and the test has to be run again.
 
 Don't put the school's name or anything about people in the files.

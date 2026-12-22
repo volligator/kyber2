@@ -27,3 +27,10 @@ export async function createRenderer(canvas: HTMLCanvasElement): Promise<Rendere
 export function setResolution(renderer: WebGPURenderer, scale: number, maxPixelRatio = 1): void {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio) * scale);
 }
+
+/** Scale at which one rendered pixel covers a whole number of screen pixels, for about this many rows. */
+export function scaleForRows(rows: number, maxPixelRatio: number): number {
+  const screenRows = window.innerHeight * window.devicePixelRatio;
+  const pixelSize = Math.max(1, Math.round(screenRows / rows));
+  return window.devicePixelRatio / pixelSize / Math.min(window.devicePixelRatio, maxPixelRatio);
+}

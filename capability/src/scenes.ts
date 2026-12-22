@@ -15,8 +15,12 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  Vector3,
 } from 'three/webgpu';
 import { attribute, color, cos, mix, positionLocal, sin, uniform, vec3 } from 'three/tsl';
+import { GRAPHICS } from '../../src/engine/graphics';
+import { DEFAULT_LOOK, LOOKS } from '../../src/world/looks';
+import { Scenery } from '../../src/world/scenery';
 import { createTestLevel } from '../../src/world/testLevel';
 
 export interface TestScene {
@@ -35,12 +39,19 @@ function createCamera(): PerspectiveCamera {
   return camera;
 }
 
-/** The movement test course from the game itself. */
+/** What a new player sees in the game itself: the test course with the default look and graphics. */
 export function courseScene(): TestScene {
   const scene = new Scene();
-  createTestLevel(scene);
+  const scenery = new Scenery(scene, createTestLevel(scene));
+  scenery.show(LOOKS[DEFAULT_LOOK], GRAPHICS.school.grass);
   const camera = createCamera();
-  return { scene, camera, animate: (time) => void (camera.rotation.y = Math.sin(time * 0.5) * 0.4) };
+  const feet = new Vector3();
+  const animate = (time: number) => {
+    camera.rotation.y = Math.sin(time * 0.5) * 0.4;
+    scenery.update(time, 1 / 60, camera.position, feet);
+  };
+  animate(0);
+  return { scene, camera, animate };
 }
 
 /** Grass blades moved by the wind in a shader. All of them are in view. */

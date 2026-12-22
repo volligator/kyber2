@@ -42,17 +42,20 @@
 
       <section id="menu-settings" hidden>
         <h2>Settings</h2>
+        <fieldset id="looks">
+          <legend>Look</legend>
+        </fieldset>
         <fieldset>
           <legend>Graphics</legend>
           <label>
             <input type="radio" name="graphics" value="school" />
             <strong>School PC</strong>
-            <span>No shadows. Lowers the resolution when needed to stay at 60 FPS.</span>
+            <span>No shadows. Draws less detail when needed to stay at 60 FPS.</span>
           </label>
           <label>
             <input type="radio" name="graphics" value="ultra" />
             <strong>Ultra</strong>
-            <span>Sun shadows, sharper ground and always full resolution. Needs a fast graphics card.</span>
+            <span>Shadows, more grass and full resolution. Needs a fast graphics card.</span>
           </label>
         </fieldset>
         <button id="close-settings" type="button">Back</button>

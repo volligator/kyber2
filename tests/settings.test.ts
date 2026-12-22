@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPreset, savePreset } from '../src/engine/graphics';
+import { loadSettings, saveSettings } from '../src/settings';
 
 function useStorage(get: () => Storage) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get });
@@ -12,22 +12,23 @@ function fakeStorage(): Storage {
     setItem: (key: string, value: string) => void values.set(key, value),
   } as Storage;
 }
+const DEFAULTS = { graphics: 'school', look: 'meadow' };
 
-test('starts with the preset for slow computers and remembers another choice', () => {
+test('starts with the graphics for slow computers and remembers other choices', () => {
   const storage = fakeStorage();
   useStorage(() => storage);
-  assert.equal(loadPreset(), 'school');
-  savePreset('ultra');
-  assert.equal(loadPreset(), 'ultra');
+  assert.deepEqual(loadSettings(), DEFAULTS);
+  saveSettings({ graphics: 'ultra', look: 'ink' });
+  assert.deepEqual(loadSettings(), { graphics: 'ultra', look: 'ink' });
 });
-test('ignores a saved preset that does not exist', () => {
+test('ignores saved choices that do not exist', () => {
   useStorage(() => ({ getItem: () => 'toString' }) as unknown as Storage);
-  assert.equal(loadPreset(), 'school');
+  assert.deepEqual(loadSettings(), DEFAULTS);
 });
 test('works when the browser blocks storage', () => {
   useStorage(() => {
     throw new DOMException('blocked', 'SecurityError');
   });
-  savePreset('ultra');
-  assert.equal(loadPreset(), 'school');
+  saveSettings({ graphics: 'ultra', look: 'ink' });
+  assert.deepEqual(loadSettings(), DEFAULTS);
 });

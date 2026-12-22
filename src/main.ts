@@ -3,12 +3,16 @@ import { Player } from './player/physics';
 import { View } from './player/camera';
 import { config } from './player/config';
 import { PerspectiveCamera, Scene } from 'three/webgpu';
-import { applyGraphics, GRAPHICS, loadPreset, savePreset } from './engine/graphics';
+import { applyShadows, GRAPHICS } from './engine/graphics';
 import { FIXED_DT, startLoop } from './engine/loop';
-import { createRenderer, setResolution } from './engine/renderer';
+import { createRenderer, scaleForRows, setResolution } from './engine/renderer';
 import { ResolutionScaler } from './engine/resolution';
 import { createStats } from './engine/stats';
 import { Menu } from './menu';
+import { loadSettings, saveSettings } from './settings';
+import { LOOKS } from './world/looks';
+import type { Look } from './world/looks/look';
+import { Scenery } from './world/scenery';
 import { createTestLevel } from './world/testLevel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -21,6 +25,7 @@ const { renderer, backend } = await createRenderer(canvas).catch((error: unknown
 const scene = new Scene();
 const camera = new PerspectiveCamera(config.fov, window.innerWidth / window.innerHeight, 0.05, 200);
 const level = createTestLevel(scene);
+const scenery = new Scenery(scene, level);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -31,26 +36,36 @@ window.addEventListener('resize', () => {
 
 const stats = createStats(document.querySelector<HTMLElement>('#stats')!, renderer, backend);
 
-let preset = loadPreset();
+let settings = loadSettings();
 let resolution = new ResolutionScaler();
+let look: Look;
+/** Part of the full resolution that is drawn. */
+let scale = 1;
 function updateResolution() {
-  setResolution(renderer, resolution.scale, GRAPHICS[preset].maxPixelRatio);
+  const { maxPixelRatio } = GRAPHICS[settings.graphics];
+  scale = look.pixelRows ? scaleForRows(look.pixelRows, maxPixelRatio) : resolution.scale;
+  setResolution(renderer, scale, maxPixelRatio);
+  canvas.classList.toggle('pixelated', look.pixelRows !== undefined);
+  // A computer that needs a lower resolution also gets less grass, down to 40%.
+  if (scenery.grass) scenery.grass.quality = 1 - (1 - resolution.scale) * 1.5;
 }
-function usePreset() {
+function useSettings() {
+  look = LOOKS[settings.look];
   resolution = new ResolutionScaler();
+  scenery.show(look, GRAPHICS[settings.graphics].grass);
+  applyShadows(settings.graphics, renderer, scene);
   updateResolution();
-  applyGraphics(preset, renderer, scene);
 }
-usePreset();
+useSettings();
 
 const input = new Input();
 const menu = new Menu({
-  preset,
+  settings,
   onPlay: () => input.capture(),
-  onPreset(chosen) {
-    preset = chosen;
-    savePreset(preset);
-    usePreset();
+  onChange(chosen) {
+    settings = chosen;
+    saveSettings(settings);
+    useSettings();
   },
 });
 input.attach(canvas, (captured) => (captured ? menu.close() : menu.open()));
@@ -65,17 +80,21 @@ function tick() {
   view.tick(FIXED_DT);
 }
 tick();
+/** Also runs while the game is paused, so the wind keeps blowing behind the menu. */
+let seconds = 0;
 startLoop(renderer, {
   fixedUpdate() {
     if (!isPaused()) tick();
   },
-  frameUpdate(_, alpha) {
+  frameUpdate(dt, alpha) {
     view.draw(isPaused() ? 1 : alpha);
+    seconds += dt;
+    scenery.update(seconds, dt, camera.position, player.position);
   },
   render(frameTime) {
-    if (GRAPHICS[preset].adaptiveResolution && resolution.sample(frameTime)) updateResolution();
+    if (GRAPHICS[settings.graphics].adaptiveResolution && resolution.sample(frameTime)) updateResolution();
     renderer.render(scene, camera);
-    stats.frame(frameTime, resolution.scale);
+    stats.frame(frameTime, scale);
   },
 });
 
@@ -88,6 +107,7 @@ if (import.meta.env.DEV) {
       scene,
       camera,
       level,
+      scenery,
       player,
       input,
       config,
@@ -99,6 +119,7 @@ if (import.meta.env.DEV) {
         paused = true;
         while (n-- > 0) tick();
         view.draw(1);
+        scenery.update(seconds, FIXED_DT, camera.position, player.position);
         renderer.render(scene, camera);
       },
     },
