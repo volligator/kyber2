@@ -3,6 +3,7 @@ import { Player } from './player/physics';
 import { View } from './player/camera';
 import { config } from './player/config';
 import { PerspectiveCamera, Scene } from 'three/webgpu';
+import { Ascii } from './engine/ascii';
 import { applyShadows, GRAPHICS } from './engine/graphics';
 import { FIXED_DT, startLoop } from './engine/loop';
 import { createRenderer, scaleForRows, setResolution } from './engine/renderer';
@@ -26,6 +27,7 @@ const scene = new Scene();
 const camera = new PerspectiveCamera(config.fov, window.innerWidth / window.innerHeight, 0.05, 200);
 const level = createTestLevel(scene);
 const scenery = new Scenery(scene, level);
+const ascii = new Ascii(renderer);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -42,10 +44,13 @@ let look: Look;
 /** Part of the full resolution that is drawn. */
 let scale = 1;
 function updateResolution() {
-  const { maxPixelRatio } = GRAPHICS[settings.graphics];
-  scale = look.pixelRows ? scaleForRows(look.pixelRows, maxPixelRatio) : resolution.scale;
+  // Text has to be sharp, and the scene behind it is small at any resolution.
+  const { maxPixelRatio } = GRAPHICS[settings.ascii ? 'ultra' : settings.graphics];
+  const pixelRows = settings.ascii ? undefined : look.pixelRows;
+  if (settings.ascii) scale = 1;
+  else scale = pixelRows ? scaleForRows(pixelRows, maxPixelRatio) : resolution.scale;
   setResolution(renderer, scale, maxPixelRatio);
-  canvas.classList.toggle('pixelated', look.pixelRows !== undefined);
+  canvas.classList.toggle('pixelated', pixelRows !== undefined);
   // A computer that needs a lower resolution also gets less grass, down to 40%.
   if (scenery.grass) scenery.grass.quality = 1 - (1 - resolution.scale) * 1.5;
 }
@@ -57,6 +62,10 @@ function useSettings() {
   updateResolution();
 }
 useSettings();
+function draw() {
+  if (settings.ascii) ascii.render(scene, camera);
+  else renderer.render(scene, camera);
+}
 
 const input = new Input();
 const menu = new Menu({
@@ -93,7 +102,7 @@ startLoop(renderer, {
   },
   render(frameTime) {
     if (GRAPHICS[settings.graphics].adaptiveResolution && resolution.sample(frameTime)) updateResolution();
-    renderer.render(scene, camera);
+    draw();
     stats.frame(frameTime, scale);
   },
 });
@@ -108,6 +117,7 @@ if (import.meta.env.DEV) {
       camera,
       level,
       scenery,
+      ascii,
       player,
       input,
       config,
@@ -120,7 +130,7 @@ if (import.meta.env.DEV) {
         while (n-- > 0) tick();
         view.draw(1);
         scenery.update(seconds, FIXED_DT, camera.position, player.position);
-        renderer.render(scene, camera);
+        draw();
       },
     },
   });

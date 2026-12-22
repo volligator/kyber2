@@ -12,14 +12,14 @@ function fakeStorage(): Storage {
     setItem: (key: string, value: string) => void values.set(key, value),
   } as Storage;
 }
-const DEFAULTS = { graphics: 'school', look: 'meadow' };
+const DEFAULTS = { graphics: 'school', look: 'meadow', ascii: false };
 
 test('starts with the graphics for slow computers and remembers other choices', () => {
   const storage = fakeStorage();
   useStorage(() => storage);
   assert.deepEqual(loadSettings(), DEFAULTS);
-  saveSettings({ graphics: 'ultra', look: 'ink' });
-  assert.deepEqual(loadSettings(), { graphics: 'ultra', look: 'ink' });
+  saveSettings({ graphics: 'ultra', look: 'ink', ascii: true });
+  assert.deepEqual(loadSettings(), { graphics: 'ultra', look: 'ink', ascii: true });
 });
 test('ignores saved choices that do not exist', () => {
   useStorage(() => ({ getItem: () => 'toString' }) as unknown as Storage);
@@ -29,6 +29,6 @@ test('works when the browser blocks storage', () => {
   useStorage(() => {
     throw new DOMException('blocked', 'SecurityError');
   });
-  saveSettings({ graphics: 'ultra', look: 'ink' });
+  saveSettings({ graphics: 'ultra', look: 'ink', ascii: true });
   assert.deepEqual(loadSettings(), DEFAULTS);
 });

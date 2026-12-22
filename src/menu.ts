@@ -37,9 +37,10 @@ export class Menu {
     const chosen: Settings = { ...settings };
     for (const input of this.settings.querySelectorAll<HTMLInputElement>('input')) {
       const name = input.name as keyof Settings;
-      input.checked = input.value === chosen[name];
+      const isSwitch = input.type === 'checkbox';
+      input.checked = isSwitch ? chosen[name] === true : input.value === chosen[name];
       input.addEventListener('change', () => {
-        Object.assign(chosen, { [name]: input.value });
+        Object.assign(chosen, { [name]: isSwitch ? input.checked : input.value });
         onChange({ ...chosen });
       });
     }

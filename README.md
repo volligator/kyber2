@@ -51,6 +51,12 @@ The looks are in [src/world/looks](src/world/looks). To add one, copy the file t
 
 The grass is in [src/world/grass.ts](src/world/grass.ts). It grows on every part of the level that is marked `grassy`, as long as nothing covers it. The wind moves it in the shader, and it bends away from the player.
 
+### ASCII
+
+**ASCII** in **Settings** turns the whole picture into colored text, 90 lines high. It works with every look and is off by default. The menu and the overlay stay as they are.
+
+The scene is first drawn small, with 2 × 4 pixels per character. A shader then compares those pixels with the shape of each character and picks the closest one, so edges and slopes stay visible. The last step draws the text at the screen's full resolution. When the game can't hold 60 FPS, the School PC preset only thins the grass here, so the text stays sharp. The code is in [src/engine/ascii.ts](src/engine/ascii.ts), and the list of characters is in [src/engine/glyphs.ts](src/engine/glyphs.ts).
+
 ## Graphics presets
 
 **Settings** also has two presets. The browser remembers this choice too, and changing it doesn't need a reload.
