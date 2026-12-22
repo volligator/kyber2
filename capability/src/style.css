@@ -125,6 +125,12 @@ button:disabled {
   accent-color: #f0a63c;
 }
 
+#progress p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #c3ced8;
+}
+
 #report {
   display: grid;
   grid-template:

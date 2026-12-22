@@ -88,7 +88,7 @@ export async function showReport(root: HTMLElement, results: Results, onRestart:
       verdict('WebGPU', gpu.webgpu, gradeAnswer(gpu.webgpu)),
       verdict('WebGL 2', gpu.webgl2 ? 'yes' : 'no', gpu.webgl2 ? 'good' : 'bad'),
       verdict(
-        `Grass scene, ${best ?? 'no 3D'}`,
+        `The game, ${best ?? 'no 3D'}`,
         live ? `${live.fps} FPS` : 'failed',
         steady ? 'good' : live && live.fps >= 45 ? 'fair' : 'bad',
       ),
