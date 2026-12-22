@@ -1,0 +1,42 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #9fb8c8;
+  font: 13px/1.4 ui-monospace, Consolas, monospace;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#stats {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  color: #fff;
+  background: rgb(0 0 0 / 55%);
+  pointer-events: none;
+  white-space: pre;
+}
+
+#error {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, 85vw);
+  height: fit-content;
+  padding: 20px 24px;
+  border-radius: 8px;
+  color: #fff;
+  background: #1c232b;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+#stats:empty {
+  display: none;
+}
