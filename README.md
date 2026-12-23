@@ -128,7 +128,7 @@ Import from `three/webgpu`, and write custom shaders in TSL (Three.js's shading 
 2. When the results appear, take a photo of the whole screen, with the QR code sharp and in full view.
 3. Send the photo to an agent in this project. [AGENTS.md](AGENTS.md) tells it how to record the results.
 
-The test runs the game itself with the Meadow look and the School PC preset, and then separate tests, on both WebGPU and WebGL 2. It doesn't send or save anything. Its code is in `capability/`.
+The test runs the game itself with the Meadow look and the School PC preset, both normally and as ASCII, and separate tests, on both WebGPU and WebGL 2. It doesn't send or save anything. Its code is in `capability/`.
 
 ## Keeping it fast
 

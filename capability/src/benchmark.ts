@@ -1,5 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { courseScene, disposeScene, grassScene, objectsScene, type TestScene } from './scenes';
+import { asciiScene, courseScene, disposeScene, grassScene, objectsScene, type TestScene } from './scenes';
 
 export type Backend = 'WebGPU' | 'WebGL 2';
 
@@ -10,13 +10,15 @@ export const HEIGHT = 1080;
 export const GRASS_STEPS = [50_000, 150_000, 400_000];
 export const OBJECTS = 1000;
 
-const TESTS: { name: string; create: () => TestScene }[] = [
+/** The order is also the order in the QR code, so new tests go at the end. */
+const TESTS: { name: string; create: (renderer: WebGPURenderer) => TestScene }[] = [
   { name: 'The game, Meadow look', create: courseScene },
   ...GRASS_STEPS.map((blades) => ({
     name: `Grass, ${blades / 1000}k blades`,
     create: () => grassScene(blades),
   })),
   { name: `${OBJECTS} separate objects`, create: () => objectsScene(OBJECTS) },
+  { name: 'The game as ASCII', create: asciiScene },
 ];
 export const TEST_NAMES = TESTS.map((test) => test.name);
 
@@ -54,7 +56,7 @@ export async function runBenchmark(
 
     for (const [i, test] of TESTS.entries()) {
       onStep(test.name);
-      const scene = test.create();
+      const scene = test.create(renderer);
       times[i] = await measure(renderer, scene);
       disposeScene(scene);
     }
@@ -93,11 +95,12 @@ const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(r
  * Draws frames back to back without waiting for the screen, so it also shows how much
  * time is left on computers that reach the screen's refresh rate.
  */
-async function measure(renderer: WebGPURenderer, { scene, camera, animate }: TestScene): Promise<number> {
+async function measure(renderer: WebGPURenderer, { scene, camera, animate, draw: drawScene }: TestScene): Promise<number> {
   const draw = (count: number) => {
     for (let i = 0; i < count; i += 1) {
       animate(performance.now() / 1000 + i / 60);
-      renderer.render(scene, camera);
+      if (drawScene) drawScene();
+      else renderer.render(scene, camera);
     }
   };
   // The first frames also compile shaders and upload data.

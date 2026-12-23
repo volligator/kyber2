@@ -16,8 +16,10 @@ import {
   PlaneGeometry,
   Scene,
   Vector3,
+  type WebGPURenderer,
 } from 'three/webgpu';
 import { attribute, color, cos, mix, positionLocal, sin, uniform, vec3 } from 'three/tsl';
+import { Ascii } from '../../src/engine/ascii';
 import { GRAPHICS } from '../../src/engine/graphics';
 import { DEFAULT_LOOK, LOOKS } from '../../src/world/looks';
 import { Scenery } from '../../src/world/scenery';
@@ -28,6 +30,8 @@ export interface TestScene {
   camera: PerspectiveCamera;
   /** Moves everything to a time in seconds. */
   animate(time: number): void;
+  /** Draws one frame, for scenes that aren't simply rendered. */
+  draw?(): void;
 }
 
 const EYE = 1.6;
@@ -52,6 +56,13 @@ export function courseScene(): TestScene {
   };
   animate(0);
   return { scene, camera, animate };
+}
+
+/** The same view with the game's ASCII setting turned on. */
+export function asciiScene(renderer: WebGPURenderer): TestScene {
+  const course = courseScene();
+  const ascii = new Ascii(renderer);
+  return { ...course, draw: () => ascii.render(course.scene, course.camera) };
 }
 
 /** Grass blades moved by the wind in a shader. All of them are in view. */
